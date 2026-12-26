@@ -1,0 +1,59 @@
+[package]
+name = "preseter-accelerator"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Preseter Accelerator (Ускоритель Пресетера) — lightweight background hardware accelerator for preseter.ru"
+homepage = "https://preseter.ru"
+repository = "https://github.com/preseter-ru/preseter-accelerator"
+readme = "README.md"
+keywords = ["onnx", "directml", "image-processing", "background-removal", "upscaling"]
+categories = ["multimedia::images"]
+
+[[bin]]
+name = "preseter-accelerator"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", features = ["json"] }
+base64 = "0.22"
+ed25519-dalek = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
+sha2 = "0.10"
+hex = "0.4"
+uuid = { version = "1", features = ["v4"] }
+rand = "0.8"
+dirs = "6"
+sysinfo = "0.33"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
+half = "2"
+ort = { version = "2.0.0-rc.9", features = ["directml", "half"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+tray-icon = "0.19"
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dxgi",
+  "Win32_Security",
+  "Win32_System_Memory",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -1,0 +1,6 @@
+/target/
+/dist/
+installer/*.ico
+*.log
+.DS_Store
+Thumbs.db
