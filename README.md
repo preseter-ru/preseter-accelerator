@@ -45,9 +45,11 @@
 
 ### Способ 1 — Готовый установщик `.exe` (Windows 10 / 11 x64)
 1. Скачайте актуальный установщик: **[PreseterAcceleratorSetup.exe](https://preseter.ru/downloads/PreseterAcceleratorSetup.exe)** (или из раздела [Releases](https://github.com/preseter-ru/preseter-accelerator/releases) вместе с контрольной суммой `SHA256SUMS.txt`).
-2. Запустите установщик. Если Windows SmartScreen покажет предупреждение для нового открытого приложения — нажмите **«Подробнее» → «Выполнить»**.
+2. Запустите установщик. Если Windows SmartScreen покажет предупреждение — нажмите **«Подробнее» → «Выполнить»**.
 3. После установки откроется [раздел «Ускоритель» в Студии Пресетер](https://preseter.ru/app/accelerator) — нажмите **«Разрешить»** в запросе браузера на доступ к локальной сети.
 4. Привязка выполнится автоматически. Далее программа тихо живёт в трее Windows и включается только во время обработки.
+
+> **Code Signing:** Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) (application in progress; see our [Code Signing Policy](./SECURITY.md#code-signing-policy)).
 
 ### Способ 2 — Сборка из исходного кода
 Требования: [Rust (`rustup`)](https://rustup.rs/) (`stable-x86_64-pc-windows-msvc`), Visual Studio 2022 C++ Build Tools, и опционально [Inno Setup 6](https://jrsoftware.org/isinfo.php) + Node.js 20+ для сборки установщика:

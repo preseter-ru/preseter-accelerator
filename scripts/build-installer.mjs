@@ -116,13 +116,17 @@ function main() {
   buildIcoFromBrandPngs(ICO_PATH);
   console.log("Generated multi-size .ico (16/32/48/256) from official Preseter icon:", ICO_PATH);
 
-  const cargoBin = path.join(process.env.USERPROFILE || "", ".cargo", "bin", "cargo.exe");
-  const cargoCmd = fs.existsSync(cargoBin) ? cargoBin : "cargo";
-  console.log("Building preseter-accelerator (release)...");
-  execFileSync(cargoCmd, ["build", "--release"], {
-    cwd: ENGINE_DIR,
-    stdio: "inherit",
-  });
+  if (!process.argv.includes("--skip-cargo-build")) {
+    const cargoBin = path.join(process.env.USERPROFILE || "", ".cargo", "bin", "cargo.exe");
+    const cargoCmd = fs.existsSync(cargoBin) ? cargoBin : "cargo";
+    console.log("Building preseter-accelerator (release)...");
+    execFileSync(cargoCmd, ["build", "--release", "--locked"], {
+      cwd: ENGINE_DIR,
+      stdio: "inherit",
+    });
+  } else {
+    console.log("Skipping cargo build (--skip-cargo-build): using existing target/release/preseter-accelerator.exe");
+  }
 
   const iscc = findIscc();
   console.log(`Compiling Windows installer via Inno Setup (${IS_STANDALONE ? "standalone" : "monorepo"} mode)...`);

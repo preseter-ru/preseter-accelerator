@@ -49,10 +49,80 @@ jobs:
       - name: Run unit tests
         run: cargo test --locked
 
-      - name: Build Windows installer & SHA-256 checksums
-        run: node scripts/build-installer.mjs --standalone
+      - name: Build release binary
+        run: cargo build --release --locked
 
-      - name: Upload build artifacts
+      # Stage 1 (optional until SignPath is configured): sign preseter-accelerator.exe before packing installer
+      - name: Upload unsigned binary for SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        id: upload-unsigned-bin
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-binary
+          path: target/release/preseter-accelerator.exe
+
+      - name: Sign preseter-accelerator.exe via SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'preseter-accelerator' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-unsigned-bin.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-bin
+
+      - name: Replace binary with SignPath-signed version
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem -Path signed-bin -Recurse -Filter "preseter-accelerator.exe" | Select-Object -First 1
+          if (-not $signed) { throw "Signed preseter-accelerator.exe not found in signed-bin/" }
+          Copy-Item -Path $signed.FullName -Destination "target/release/preseter-accelerator.exe" -Force
+          $sig = Get-AuthenticodeSignature "target/release/preseter-accelerator.exe"
+          Write-Host "Binary signature status: $($sig.Status) | Subject: $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne "Valid") { throw "Signed binary Authenticode verification failed: $($sig.Status)" }
+
+      - name: Build Windows installer (Inno Setup 6)
+        run: node scripts/build-installer.mjs --standalone --skip-cargo-build
+
+      # Stage 2 (optional until SignPath is configured): sign PreseterAcceleratorSetup.exe
+      - name: Upload unsigned installer for SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        id: upload-unsigned-installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: dist/PreseterAcceleratorSetup.exe
+
+      - name: Sign PreseterAcceleratorSetup.exe via SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'preseter-accelerator' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-installer
+
+      - name: Replace installer with SignPath-signed version & recompute SHA-256
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem -Path signed-installer -Recurse -Filter "PreseterAcceleratorSetup.exe" | Select-Object -First 1
+          if (-not $signed) { throw "Signed PreseterAcceleratorSetup.exe not found in signed-installer/" }
+          Copy-Item -Path $signed.FullName -Destination "dist/PreseterAcceleratorSetup.exe" -Force
+          $sig = Get-AuthenticodeSignature "dist/PreseterAcceleratorSetup.exe"
+          Write-Host "Installer signature status: $($sig.Status) | Subject: $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne "Valid") { throw "Signed installer Authenticode verification failed: $($sig.Status)" }
+          $hash = (Get-FileHash "dist/PreseterAcceleratorSetup.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "dist/SHA256SUMS.txt" -Value "$hash  PreseterAcceleratorSetup.exe" -Encoding UTF8
+          Write-Host "Updated SHA256SUMS.txt: $hash"
+
+      - name: Upload final release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: preseter-accelerator-windows-x64
