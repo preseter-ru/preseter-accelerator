@@ -13,6 +13,13 @@
 7. **Server-signed entitlement lease (`X-Preseter-Lease`):** inference jobs (`POST /v1/jobs`) verify a short-lived Ed25519-signed lease issued by `preseter.ru` using an embedded public key.
 8. **Isolated inference worker:** ONNX Runtime runs in a dedicated child process (`--worker --runtime onnx`) that automatically terminates after 15 seconds of inactivity to release 100% of VRAM and RAM.
 
+## Code Signing Policy
+
+- **Build provenance:** Release binaries (`preseter-accelerator.exe` and `PreseterAcceleratorSetup.exe`) are built strictly on GitHub-hosted `windows-latest` runners via `.github/workflows/release.yml` directly from tagged commits in `https://github.com/preseter-ru/preseter-accelerator`. Local developer builds are never submitted for release signing.
+- **Team roles & access control:** Repository maintainers (`@preseter-ru`) act as Committers, Reviewers, and Approvers with mandatory two-factor authentication (2FA) enabled on GitHub and signing accounts.
+- **Privacy:** This program does not transfer any user images, documents, or telemetry to external servers. All image processing runs locally on `127.0.0.1`.
+- **Code signing certificate:** Official release artifacts are intended to be signed through SignPath.io using a SignPath Foundation open-source code signing certificate once approved.
+
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in Preseter Accelerator, please do **not** open a public issue. Instead, report it privately via:
