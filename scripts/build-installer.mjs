@@ -16,10 +16,33 @@ const MONOREPO_DOWNLOADS_DIR = path.join(REPO_ROOT, "apps/site/public/downloads"
 const IS_STANDALONE =
   process.argv.includes("--standalone") ||
   !fs.existsSync(path.join(REPO_ROOT, "apps/site"));
+const ICO_ONLY = process.argv.includes("--ico-only");
 const OUT_DIR = IS_STANDALONE
   ? path.join(ENGINE_DIR, "dist")
   : MONOREPO_DOWNLOADS_DIR;
 const OUT_EXE = path.join(OUT_DIR, "PreseterAcceleratorSetup.exe");
+
+function getExplicitNotes(argv) {
+  const notes = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--note" && argv[i + 1]) {
+      notes.push(argv[i + 1].trim());
+      i++;
+    } else if (argv[i] === "--notes" && argv[i + 1]) {
+      const raw = argv[i + 1].trim();
+      if (raw.startsWith("[")) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          notes.push(...parsed.map((s) => String(s).trim()).filter(Boolean));
+        }
+      } else {
+        notes.push(...raw.split(/\r?\n|\|/).map((s) => s.trim()).filter(Boolean));
+      }
+      i++;
+    }
+  }
+  return notes.filter(Boolean);
+}
 
 /**
  * Generates a standards-compliant Windows .ico (16, 32, 48, 256 px PNG-in-ICO)
@@ -32,8 +55,12 @@ function buildIcoFromBrandPngs(filePath) {
   const asset512 = path.join(ASSETS_DIR, "icon-512.png");
 
   fs.mkdirSync(ASSETS_DIR, { recursive: true });
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
   if (fs.existsSync(src192)) fs.copyFileSync(src192, asset192);
   if (fs.existsSync(src512)) fs.copyFileSync(src512, asset512);
+  if (!fs.existsSync(asset512)) {
+    throw new Error(`Brand icon source not found: ${asset512}`);
+  }
 
   const sizes = [16, 32, 48, 256];
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "preseter-ico-"));
@@ -112,9 +139,18 @@ function findIscc() {
 }
 
 function main() {
-  fs.mkdirSync(OUT_DIR, { recursive: true });
   buildIcoFromBrandPngs(ICO_PATH);
   console.log("Generated multi-size .ico (16/32/48/256) from official Preseter icon:", ICO_PATH);
+
+  if (ICO_ONLY) {
+    return;
+  }
+
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+
+  const cargoToml = fs.readFileSync(path.join(ENGINE_DIR, "Cargo.toml"), "utf8");
+  const versionMatch = cargoToml.match(/^version\s*=\s*"([^"]+)"/m);
+  const appVersion = versionMatch?.[1] ?? "0.1.0";
 
   if (!process.argv.includes("--skip-cargo-build")) {
     const cargoBin = path.join(process.env.USERPROFILE || "", ".cargo", "bin", "cargo.exe");
@@ -129,17 +165,14 @@ function main() {
   }
 
   const iscc = findIscc();
-  console.log(`Compiling Windows installer via Inno Setup (${IS_STANDALONE ? "standalone" : "monorepo"} mode)...`);
-  execFileSync(iscc, [`/DMyOutputDir=${OUT_DIR}`, ISS_PATH], {
+  console.log(`Compiling Windows installer v${appVersion} via Inno Setup (${IS_STANDALONE ? "standalone" : "monorepo"} mode)...`);
+  execFileSync(iscc, [`/DMyOutputDir=${OUT_DIR}`, `/DMyAppVersion=${appVersion}`, ISS_PATH], {
     cwd: INSTALLER_DIR,
     stdio: "inherit",
   });
 
   const stat = fs.statSync(OUT_EXE);
   const sha = createHash("sha256").update(fs.readFileSync(OUT_EXE)).digest("hex");
-  const cargoToml = fs.readFileSync(path.join(ENGINE_DIR, "Cargo.toml"), "utf8");
-  const versionMatch = cargoToml.match(/^version\s*=\s*"([^"]+)"/m);
-  const appVersion = versionMatch?.[1] ?? "0.1.0";
 
   if (IS_STANDALONE) {
     const sumsPath = path.join(OUT_DIR, "SHA256SUMS.txt");
@@ -151,15 +184,25 @@ function main() {
     console.log(`SHA-256: ${sha}`);
   } else {
     const latestManifestPath = path.join(OUT_DIR, "preseter-accelerator-latest.json");
+    const explicitNotes = getExplicitNotes(process.argv);
     let prevNotes = [];
     if (fs.existsSync(latestManifestPath)) {
       try {
         const prev = JSON.parse(fs.readFileSync(latestManifestPath, "utf8"));
-        if (Array.isArray(prev.notes)) prevNotes = prev.notes;
+        const prevVersion = typeof prev.version === "string" ? prev.version : null;
+        if (prevVersion === appVersion && Array.isArray(prev.notes)) {
+          prevNotes = prev.notes;
+        }
       } catch {
         // ignore
       }
     }
+    const defaultNotes = [
+      `Релиз Preseter Accelerator ${appVersion} (Ускоритель Пресетер)`,
+      "DirectML (NVIDIA / AMD / Intel) и CPU с автовыбором дискретной видеокарты",
+      "Автовыгрузка воркера за 15 секунд (~1–2 МБ ОЗУ и 0% VRAM в простое)",
+      "Криптографическая проверка доступа preseter.ru (Ed25519)",
+    ];
     const latestManifest = {
       version: appVersion,
       minVersion: "1.0.0",
@@ -167,12 +210,12 @@ function main() {
       downloadUrl: "/downloads/PreseterAcceleratorSetup.exe",
       sha256: sha,
       sizeBytes: stat.size,
-      notes: prevNotes.length > 0 ? prevNotes : [
-        "Релиз Preseter Accelerator 1.0.0 (Ускоритель Пресетер)",
-        "DirectML (NVIDIA / AMD / Intel) и CPU с автовыбором дискретной видеокарты",
-        "Автовыгрузка воркера за 15 секунд (~1–2 МБ ОЗУ и 0% VRAM в простое)",
-        "Криптографическая проверка доступа preseter.ru (Ed25519)"
-      ],
+      notes:
+        explicitNotes.length > 0
+          ? explicitNotes
+          : prevNotes.length > 0
+            ? prevNotes
+            : defaultNotes,
     };
     fs.writeFileSync(latestManifestPath, `${JSON.stringify(latestManifest, null, 2)}\n`, "utf8");
     console.log(`\nInstaller ready: ${OUT_EXE}`);

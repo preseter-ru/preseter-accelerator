@@ -1,6 +1,8 @@
 #define MyAppName "Ускоритель Пресетер"
 #define MyAppEnglishName "Preseter Accelerator"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppPublisher "Пресетер"
 #define MyAppURL "https://preseter.ru"
 #define MyAppExeName "preseter-accelerator.exe"
