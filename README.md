@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-stable%20x64-000000.svg)]()
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20%C2%B7%20DirectML%20%26%20CPU-0078D6.svg)]()
-[![Download Setup](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-.exe%20v1.0.0-5B4BFF.svg)](https://preseter.ru/downloads/PreseterAcceleratorSetup.exe)
+[![Download Setup](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-.exe%20v1.1.0-5B4BFF.svg)](https://preseter.ru/downloads/PreseterAcceleratorSetup.exe)
 
 [Сайт Пресетер](https://preseter.ru) · [Раздел в Студии](https://preseter.ru/app/accelerator) · [Скачать установщик .exe](https://preseter.ru/downloads/PreseterAcceleratorSetup.exe) · [Релизы и SHA-256](https://github.com/preseter-ru/preseter-accelerator/releases) · [Безопасность](./SECURITY.md)
 
@@ -35,6 +35,7 @@
 | **Нейросетевые задачи** | Удаление фона (`alpha-mask-png`) и ИИ-увеличение ×2/×4 (lossless `24-bit BMP` с zero-copy склейкой тайлов) | Все 10 моделей каталога Пресетер |
 | **Самовосстановление** | 2-ступенчатый откат `DirectML → directml-safe → CPU` при сбое драйвера или TDR | Запоминание стабильного режима по видеокарте |
 | **Синхронизация кэша** | Двусторонний обмен весами с браузером строго по `127.0.0.1` | 0 лишнего интернет-трафика |
+| **Интерфейс статуса** | Компактное нативное Win32-окно статуса в светлой теме Пресетер (HiDPI, проверка обновлений в окне, крестик → в трей) + иконка в трее | Автозапуск тихо в трей |
 | **Память в простое** | Автовыгрузка дочернего воркера через 15 с + `SetProcessWorkingSetSizeEx` | ~1–2 МБ WS / 0% VRAM |
 
 > Изображения обрабатываются строго на вашем компьютере и никуда не отправляются. На публичных страницах `preseter.ru/tools` всегда работает только браузер — Ускоритель подключается исключительно к Студии (`/app/*`).
@@ -55,7 +56,7 @@
 Требования: [Rust (`rustup`)](https://rustup.rs/) (`stable-x86_64-pc-windows-msvc`), Visual Studio 2022 C++ Build Tools, и опционально [Inno Setup 6](https://jrsoftware.org/isinfo.php) + Node.js 20+ для сборки установщика:
 
 ```powershell
-# Юнит-тесты (15 тестов)
+# Юнит-тесты (18 тестов)
 cargo test --locked
 
 # Release-сборка бинарника
@@ -93,19 +94,15 @@ node scripts/build-installer.mjs --standalone
 ## Тестирование и флаги запуска
 
 ```powershell
-# 1. Встроенные юнит-тесты Rust
+# Встроенные юнит-тесты Rust (18 тестов)
 cargo test --locked
-
-# 2. Комплексный стресс-стенд против запущенного агента (25 кейсов: безопасность,
-#    Ed25519, крайние геометрии, все 10 моделей, конкурентность/отмены, кэш, soak + idle unload)
-node scripts/stress-test.mjs --suite all
 ```
 
 Флаги запуска для разработки и отладки:
 - `--dev` — открывать `http://localhost:5173` вместо `https://preseter.ru` при привязке.
 - `--no-tray` — консольный режим без иконки в трее (`Ctrl+C` для выхода).
-- `--no-open` — не открывать браузер автоматически при первом старте.
-- `--autostart` — тихий запуск вместе с Windows.
+- `--no-open` — не открывать окно статуса и браузер при старте (тихий старт в трее).
+- `--autostart` — тихий запуск в трее вместе с Windows.
 
 Ротируемые логи (до 2 МБ): `%LOCALAPPDATA%\PreseterAccelerator\logs\engine.log`.
 

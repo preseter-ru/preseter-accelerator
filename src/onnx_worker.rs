@@ -226,7 +226,7 @@ fn create_ort_session(
                 .with_memory_pattern(false)?
                 .with_parallel_execution(false)?;
             if safe_dml {
-                // Safe DirectML mode for heavy/complex graphs (e.g. BiRefNet, InSPyReNet on integrated GPUs):
+                // Safe DirectML mode for heavy/complex segmentation and transformer graphs on integrated GPUs:
                 // disables DirectML's monolithic DmlGraphFusion so GPU dispatches stay under Windows' 2s TDR timeout
                 // while keeping the shared DML memory arena enabled (prevents WDDM E_FAIL 0x80004005 under memory pressure).
                 builder = builder
@@ -976,7 +976,7 @@ fn run_upscale_tile_into(
     blend_left: usize,
     blend_top: usize,
 ) -> Result<(), String> {
-    // Pad tile dimensions to a multiple of 8 (required by Swin2SR window attention; harmless for GANs)
+    // Pad tile dimensions to a multiple of 8 (required by window-attention models; harmless for CNNs)
     let pad_w = ((tw + 7) / 8) * 8;
     let pad_h = ((th + 7) / 8) * 8;
     let hw = (pad_w * pad_h) as usize;

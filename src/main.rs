@@ -6,9 +6,12 @@ mod hardware;
 mod lease;
 mod models;
 mod onnx_worker;
+mod package_env;
 mod protocol;
 mod security;
 mod server;
+#[cfg(windows)]
+mod status_window;
 mod tray;
 mod worker_host;
 
@@ -23,19 +26,26 @@ fn main() {
         return;
     }
 
-    let is_autostart = args.iter().any(|a| a == "--autostart");
+    let is_autostart =
+        args.iter().any(|a| a == "--autostart") || package_env::is_msix_startup_activation();
     let no_tray = args.iter().any(|a| a == "--no-tray");
     let no_open = args.iter().any(|a| a == "--no-open") || is_autostart;
     let dev_mode = args.iter().any(|a| a == "--dev");
 
     // Single-instance guard: never spawn a second daemon on another port.
-    // If already running and user clicks the desktop/Start shortcut again, just open preseter.ru and exit.
+    // If already running and user clicks the desktop/Start shortcut again, bring the existing status window to front.
     let _single_instance_guard = match acquire_single_instance_lock() {
         Some(guard) => guard,
         None => {
             if !no_open {
-                let url = tray::build_connect_url(protocol::DEFAULT_PORT, None, dev_mode);
-                tray::open_url_in_browser(&url);
+                #[cfg(windows)]
+                let focused = status_window::notify_existing_instance_to_show();
+                #[cfg(not(windows))]
+                let focused = false;
+                if !focused {
+                    let url = tray::build_connect_url(protocol::DEFAULT_PORT, None, dev_mode);
+                    tray::open_url_in_browser(&url);
+                }
             }
             return;
         }
@@ -92,7 +102,8 @@ fn main() {
             state.worker.force_kill().await;
         });
     } else {
-        tray::run_tray_loop(state, port, rt.handle().clone(), dev_mode);
+        // Show compact status window on manual launch; stay silently in tray on --autostart / --no-open
+        tray::run_tray_loop(state, port, rt.handle().clone(), dev_mode, !no_open);
     }
 }
 

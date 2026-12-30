@@ -27,6 +27,9 @@ pub struct PersistedConfig {
 }
 
 pub fn app_data_dir() -> PathBuf {
+    if let Some(msix_cache) = crate::package_env::msix_local_cache_dir() {
+        return msix_cache.join(APP_DIR_NAME);
+    }
     let base = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
     let current = base.join(APP_DIR_NAME);
     let legacy = base.join(LEGACY_APP_DIR_NAME);
@@ -234,6 +237,12 @@ pub fn apply_settings_patch(
 
 #[cfg(windows)]
 pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
+    // Inside Microsoft Store MSIX packages, startup is managed via Windows StartupTask
+    // (declared in AppxManifest.xml), so we never write raw paths into HKCU\Run.
+    if crate::package_env::is_packaged_msix() {
+        return Ok(());
+    }
+
     use winreg::enums::HKEY_CURRENT_USER;
     use winreg::RegKey;
 

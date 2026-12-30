@@ -1,6 +1,6 @@
 [package]
 name = "preseter-accelerator"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "MIT"
 description = "Preseter Accelerator (Ускоритель Пресетер) — lightweight background hardware accelerator for preseter.ru"
@@ -40,11 +40,19 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 winreg = "0.55"
 tray-icon = "0.19"
 windows = { version = "0.58", features = [
+  "ApplicationModel",
+  "ApplicationModel_Activation",
+  "Storage",
   "Win32_Foundation",
+  "Win32_Graphics_Dwm",
   "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Gdi",
   "Win32_Security",
+  "Win32_System_LibraryLoader",
   "Win32_System_Memory",
   "Win32_System_Threading",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }

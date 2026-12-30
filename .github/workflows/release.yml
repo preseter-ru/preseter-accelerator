@@ -102,6 +102,9 @@ jobs:
       - name: Build Windows installer (Inno Setup 6)
         run: node scripts/build-installer.mjs --standalone --skip-cargo-build
 
+      - name: Build Microsoft Store MSIX package
+        run: node scripts/build-msix.mjs --skip-cargo-build
+
       # Stage 2 (optional until SignPath is configured): sign PreseterAcceleratorSetup.exe
       - name: Upload unsigned installer for SignPath
         if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
@@ -144,6 +147,12 @@ jobs:
           path: |
             dist/PreseterAcceleratorSetup.exe
             dist/SHA256SUMS.txt
+
+      - name: Upload Microsoft Store MSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: preseter-accelerator-msix-x64
+          path: dist/PreseterAccelerator-*-x64.msix
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')

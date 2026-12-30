@@ -221,7 +221,7 @@ mod tests {
 
     #[test]
     fn validates_keys_paths_and_repo_ids() {
-        assert!(is_valid_model_key("birefnet-lite-fp16"));
+        assert!(is_valid_model_key("seg-detail-fp16"));
         assert!(!is_valid_model_key("../etc"));
         assert!(!is_valid_model_key("UpperCase"));
         assert!(!is_valid_model_key(""));
@@ -231,7 +231,7 @@ mod tests {
         assert!(!is_valid_rel_path("/etc/passwd"));
         assert!(!is_valid_rel_path("C:\\Windows\\foo"));
 
-        assert!(is_valid_repo_id("onnx-community/ormbg-ONNX"));
+        assert!(is_valid_repo_id("example-org/sample-onnx"));
         assert!(!is_valid_repo_id("only-one"));
         assert!(!is_valid_repo_id("a/b/c"));
     }
@@ -239,7 +239,7 @@ mod tests {
     #[test]
     fn download_url_allowlist_rejects_arbitrary_hosts() {
         assert!(is_allowed_download_url(
-            "https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model.onnx",
+            "https://huggingface.co/example-org/sample-onnx/resolve/main/onnx/model.onnx",
             &[]
         ));
         assert!(is_allowed_download_url("https://models.preseter.ru/a.onnx", &[]));
